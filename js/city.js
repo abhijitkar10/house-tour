@@ -1,6 +1,5 @@
-// Real surroundings: buildings, roads, water and greens from OpenStreetMap (© OpenStreetMap contributors, ODbL),
-// pre-converted to tour coordinates by tools/fetch_city.py. Heights are mapped levels where OSM has them,
-// otherwise footprint-based estimates.
+// Surroundings: buildings, roads, water and greens in tour coordinates (assets/city/city.json). The public site uses
+// a made-up town (tools/make_city.py); tools/fetch_city.py can make a real one from OpenStreetMap instead.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { M } from './materials.js';
@@ -94,7 +93,7 @@ export function buildCity(scene, d, groundY, facadeMap) {
     for (const v of pts) { x0 = Math.min(x0, v.x); z0 = Math.min(z0, v.y); x1 = Math.max(x1, v.x); z1 = Math.max(z1, v.y); }
     for (let x = x0 - pad; x <= x1 + pad; x += CELL) for (let z = z0 - pad; z <= z1 + pad; z += CELL) { const k = cell(x, z); if (k >= 0) busy[k] = 1; }
   };
-  // scanline fill: a long thin canal (Kestopur Khal spans ~23 km) must not block its whole bounding box
+  // scanline fill: a long thin canal must not block its whole bounding box
   const fill = (p) => {
     const zs = p.map((v) => v.y), j0 = Math.max(0, Math.floor((Math.min(...zs) + R) / CELL)), j1 = Math.min(N - 1, Math.floor((Math.max(...zs) + R) / CELL));
     for (let j = j0; j <= j1; j++) {

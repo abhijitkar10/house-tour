@@ -1,14 +1,14 @@
 """Real surroundings for the tour from OpenStreetMap (© OpenStreetMap contributors, ODbL).
 
 Downloads buildings, roads, water and green areas around the site (cached in tools/.cache)
-and writes assets/city/osm.json in tour world coordinates: metres, x = plan right, z = plan down,
+and writes assets/city/city_real.json (private) in tour world coordinates: metres, x = plan right, z = plan down,
 origin = the flat's plan origin. Usage: python3 -I tools/fetch_city.py
 """
 import json, math, os, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, '.cache', 'osm_area.json')
-OUT = os.path.join(HERE, '..', 'assets', 'city', 'osm.json')
+OUT = os.path.join(HERE, '..', 'assets', 'city', 'city_real.json')  # private: not in the public repo
 
 # Site: the developer's map pin sits on the road edge; the tower is put ~60 m E / 50 m N of it, inside the cleared
 # plot seen on satellite images (approximate). The pin and the download box live in tools/site.json, which is kept

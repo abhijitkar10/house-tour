@@ -40,13 +40,14 @@ Each one renders the scene a second time, so only the nearest mirror in view (wi
 - `js/main.js`: the scene, building shell, the two towers, lighting, the person and camera, the switchable things, the minimap and the scroll tour.
 - `js/furniture.js`: procedural furniture builders. Each one returns a group in metres with its front facing +Z.
 - `js/materials.js`: the PBR material library and the colour palette.
-- `js/city.js`: the real neighbourhood, built from `assets/city/osm.json`.
+- `js/city.js`: the surroundings (buildings, roads, water, greens, trees), drawn from `assets/city/city.json`.
 
 ## Tools
 
 - `tools/fetch_assets.py`: downloads Poly Haven textures and models into `assets/`.
 - `tools/pack_for_web.py`: packs each glTF and its bin into a base64 `.glb.txt`, plus the HDRI. The artifact host only serves text and image types. Run it again after you add or change a model.
-- `tools/fetch_city.py`: pulls OpenStreetMap buildings, roads, water and greens around the site and converts them to tour coordinates. The raw data is cached in `tools/.cache`. It reads the site's map pin from `tools/site.json`, which is not in the repo; `assets/city/osm.json` is already built.
+- `tools/make_city.py`: makes the generic town in `assets/city/city.json`. It is seeded, so every run gives the same town.
+- `tools/fetch_city.py`: pulls the real OpenStreetMap neighbourhood instead, into `assets/city/city_real.json`. It reads the map pin from `tools/site.json`. Neither file is in the repo, so the public site never shows the real place.
 
 ## Design notes
 
@@ -77,5 +78,5 @@ Each one renders the scene a second time, so only the nearest mirror in view (wi
 
 - The floor plan comes from the developer's published plan and the flat's working drawing.
 - Textures, models and the HDRI are from Poly Haven (CC0).
-- The surroundings are © OpenStreetMap contributors (ODbL). Building heights use the mapped levels where OSM has them and are estimated from footprint size elsewhere.
-- The exact tower site within the plot, the compass rotation and the position of the second tower are approximate.
+- The surroundings are a made-up town, not the real neighbourhood.
+- The position of the second tower is approximate.

@@ -9,6 +9,8 @@ AGENTS.md
 CLAUDE.md
 tools/.cache/
 tools/site.json
+assets/city/city_real.json
+docs/realistic-surroundings.md
 *.gltf
 *.bin
 assets/hdri/sky_1k.hdr

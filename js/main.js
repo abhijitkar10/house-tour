@@ -324,12 +324,12 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.
 ground.position.y = FLOOR_Y;
 scene.add(ground);
 
-// Real neighbourhood from OpenStreetMap within 1.8 km; random filler blocks beyond it for the skyline.
-manager.itemStart('assets/city/osm.json');
-fetch('assets/city/osm.json').then((r) => r.json())
+// The neighbourhood within 1.8 km (see js/city.js); random filler blocks beyond it for the skyline.
+manager.itemStart('assets/city/city.json');
+fetch('assets/city/city.json').then((r) => r.json())
   .then((d) => buildCity(scene, d, FLOOR_Y, facadeTexture(4, 4)))
   .catch((e) => console.warn('city data', e))
-  .finally(() => manager.itemEnd('assets/city/osm.json'));
+  .finally(() => manager.itemEnd('assets/city/city.json'));
 
 (function filler() {
   const rnd = mulberry32(7);

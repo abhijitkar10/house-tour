@@ -5,6 +5,7 @@
 - The person can use things: sit on sofas, chairs and toilets, lie on beds, wash at basins, turn showers and the hob on and off.
 - A Walk around / Scroll tour switch at the top of the panel.
 - Published on GitHub Pages.
+- The surroundings are now a made-up town (`tools/make_city.py`), so the public site can't be placed on a map. The real OpenStreetMap version stays local and in the private artifact.
 
 ## 2026-12-05
 - Modern bathrooms (porcelain slabs floor to ceiling, fluted floating vanity, wall-hung WC, sage stack-tile shower wall) and kitchen (wall cabinets to the ceiling, handleless charcoal base, quartz top).
