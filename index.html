@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flat A Walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1c1c1e; --surface: #2c2c2e; --border: #3a3a3c; --text: #f2f2f7; --muted: #a1a1a6; --primary: #0a84ff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font: 13px/1.45 Inter, system-ui, -apple-system, sans-serif; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #view:active { cursor: grabbing; }
+
+  #panel { position: fixed; top: 16px; left: 16px; width: 228px; padding: 12px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  .sub { margin: 2px 0 12px; color: var(--muted); font-size: 12px; }
+  #rooms { display: flex; flex-direction: column; gap: 2px; }
+  #rooms button { all: unset; box-sizing: border-box; width: 100%; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+    color: var(--text); transition: background-color 120ms ease; }
+  #rooms button:hover { background: var(--surface); }
+  #rooms button[aria-current="true"] { background: var(--surface); color: var(--primary); }
+  #rooms button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .tools { display: flex; gap: 6px; margin-top: 10px; }
+  .tools + .tools { margin-top: 6px; }
+  .modes { margin: 0 0 10px; }
+  .tools button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .tools button { flex: 1; padding: 6px 8px; font: 500 12px/1.3 Inter, system-ui, sans-serif; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: background-color 120ms ease; }
+  .tools button:hover { background: var(--border); }
+  .tools button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  #aim { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.5); pointer-events: none; }
+  #prompt { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center;
+    padding: 6px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; pointer-events: none; white-space: nowrap; }
+  #prompt[hidden] { display: none; }
+  #lock-hint { position: fixed; left: 50%; top: calc(50% + 18px); transform: translateX(-50%); padding: 4px 8px; color: var(--muted);
+    font-size: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; pointer-events: none; }
+  body.locked #lock-hint, body.no-lock #lock-hint { display: none; }
+  @media (hover: none) { #lock-hint { display: none; } }
+  @media (hover: none) { #prompt kbd { display: none; } }
+  .hint { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+  .hint + .hint { margin-top: 6px; padding-top: 0; border-top: 0; }
+  kbd { font: 500 11px/1 Inter, system-ui, sans-serif; padding: 2px 4px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); }
+
+  #map { position: fixed; right: 16px; bottom: 16px; padding: 8px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; cursor: crosshair; }
+  #map-wrap { position: relative; width: 170px; line-height: 0; }
+  #map-img { width: 100%; display: block; border-radius: 4px; filter: invert(0.9) hue-rotate(180deg); }
+  #me { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; pointer-events: none; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 10; }
+  #loading[hidden] { display: none; }
+  .load-box { width: 260px; }
+  .load-box p { margin: 0 0 8px; }
+  #load-count { color: var(--muted); font-size: 12px; }
+  .track { height: 4px; margin-top: 10px; background: var(--surface); border-radius: 2px; overflow: hidden; }
+  #load-bar { height: 100%; width: 0; background: var(--primary); transition: width 150ms ease; }
+
+  /* scroll tour: the page scrolls, the camera follows; walking controls step aside */
+  #story, #card { display: none; }
+  html.scroll { overflow-y: auto; }
+  html.scroll body { height: auto; overflow: visible; }
+  html.scroll #story { display: block; }
+  html.scroll #view { pointer-events: none; }
+  html.scroll .hint, html.scroll #aim, html.scroll #lock-hint, html.scroll #prompt,
+  html.scroll #view-btn, html.scroll #lights-btn { display: none; }
+  #card { position: fixed; top: 16px; right: 16px; width: 300px; padding: 12px 14px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  html.scroll #card { display: block; }
+  #card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  #card p { margin: 0; }
+  #card .meta { margin: 2px 0 8px; color: var(--muted); font-size: 12px; }
+  #card #card-hint { margin: 10px 0 0; }
+
+  @media (max-width: 640px) {
+    #panel { top: 12px; left: 12px; right: 12px; width: auto; padding: 10px; }
+    .sub { margin-bottom: 8px; }
+    #rooms { flex-direction: row; overflow-x: auto; gap: 4px; }
+    #rooms button { width: auto; white-space: nowrap; border: 1px solid var(--border); }
+    .hint { display: none; }
+    #map { right: 12px; bottom: 12px; }
+    #map-wrap { width: 110px; }
+    #prompt { bottom: 150px; }
+    #card { top: auto; bottom: 12px; left: 12px; right: 12px; width: auto; }
+    html.scroll #map { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="3D walkthrough of the flat"></canvas>
+
+<aside id="panel">
+  <h1>Flat A</h1>
+  <p class="sub">4 BHK · 3D walkthrough</p>
+  <div class="tools modes" role="group" aria-label="How to look around">
+    <button type="button" id="walk-btn" aria-pressed="true">Walk around</button>
+    <button type="button" id="mode-btn" aria-pressed="false">Scroll tour</button>
+  </div>
+  <nav id="rooms" aria-label="Rooms"></nav>
+  <div class="tools">
+    <button type="button" id="view-btn">First-person view</button>
+    <button type="button" id="lights-btn">Lights off</button>
+  </div>
+  <p class="hint">Click the view to steer with the mouse, <kbd>Esc</kbd> to let go (or drag to look). <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to move, <kbd>Shift</kbd> to run, scroll to zoom. Click the plan to jump.</p>
+  <p class="hint">Aim at a door, wardrobe, curtain, fan, TV or light and press <kbd>E</kbd> or click. Do the same on a sofa, chair, bed, toilet, basin, shower or hob to use it. <kbd>L</kbd> switches the room's lights, <kbd>V</kbd> the view.</p>
+</aside>
+
+<div id="story" aria-hidden="true"></div>
+<article id="card" aria-live="polite">
+  <h2 id="card-title"></h2>
+  <p class="meta" id="card-meta"></p>
+  <p id="card-text"></p>
+  <p class="meta" id="card-hint">Scroll to walk through the flat.</p>
+</article>
+
+<div id="aim" aria-hidden="true"></div>
+<div id="lock-hint">Click to steer with the mouse</div>
+<div id="prompt" role="status" hidden><kbd>E</kbd><span id="prompt-text"></span></div>
+
+<div id="map" title="Click to jump here">
+  <div id="map-wrap">
+    <img id="map-img" src="assets/plan/flatA.png" alt="Floor plan of Flat A">
+    <svg id="me" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#0a84ff" stroke="#fff" stroke-width="1.5"/><path d="M7 0 L10 5 H4 Z" fill="#0a84ff"/></svg>
+  </div>
+</div>
+
+<div id="loading">
+  <div class="load-box">
+    <p>Loading the flat</p>
+    <span id="load-count">Starting</span>
+    <div class="track"><div id="load-bar"></div></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
