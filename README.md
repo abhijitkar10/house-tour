@@ -11,7 +11,9 @@ Live: https://abhijitkar10.github.io/house-tour/
 python3 -m http.server 8765 --directory ~/house-tour
 ```
 
-Then open http://localhost:8765. You walk as a 1.74 m person, seen from over the shoulder; press V (or the panel button) for first person at their eye height. Click the view and the mouse steers, as in a game; Esc lets go. Where the pointer can't be locked, drag to look instead. Walk with WASD or the arrow keys, hold Shift to run, scroll to zoom the camera, and click the floor or the minimap to jump.
+Then open http://localhost:8765. Once it has loaded, choose **Scroll tour** or **Walk around**; the switch at the top of the panel changes between them any time.
+
+In Walk around you walk as a 1.74 m person, seen from over the shoulder; press V (or the panel button) for first person at their eye height. Click the view and the mouse steers, as in a game; Esc lets go. Where the pointer can't be locked, drag to look instead. Walk with WASD or the arrow keys, hold Shift to run, scroll to zoom the camera, and click the floor or the minimap to jump.
 
 Doors take care of themselves. The person collides as a circle, so clipping a jamb slides you into the opening. Heading into a doorway also nudges you toward its centre line. The camera moves in behind your head before a door, so it follows you through the opening instead of catching the wall beside it.
 
@@ -32,7 +34,7 @@ Mirrors are real reflections and show the person even in first person:
 
 Each one renders the scene a second time, so only the nearest mirror in view (within 4.5 m) reflects. The rest show a plain metal pane.
 
-**Scroll tour** (the switch at the top of the panel) turns the page into a scrolling walkthrough. Scrolling moves the camera along a walkable route through ten stops (`STORY` in `js/plan.js`), and a card shows each room's size from the drawing. The route is found on a 10 cm grid around everything solid. Click a room to jump to its stop, and **Walk around** to carry on on foot from where you are.
+**Scroll tour** turns the page into a scrolling walkthrough. Scrolling moves the camera along a walkable route through ten stops (`STORY` in `js/plan.js`), and a card shows each room's size from the drawing. The route is found on a 10 cm grid around everything solid. The card also has a slider for the whole tour and a **Play** button. Play walks the route on its own at 1.1 m/s and pauses 2.5 s at each stop, about 76 s in all. Scrolling, the slider or a room button takes over from it. Moving and turning are both eased twice, so starts, stops and corners glide. Click a room to jump to its stop, and **Walk around** to carry on on foot from where you are.
 
 ## Layout
 

@@ -1,6 +1,8 @@
 # Changelog
 
 ## 2026-12-06
+- A start screen: choose Scroll tour or Walk around once the flat has loaded.
+- Scroll tour: a slider and a Play button that walks the tour on its own at a steady pace, and smoother moving and turning (no more jolts at corners or on long stretches).
 - Real mirrors: the round mirror in each bathroom, a full-length mirror door on every wardrobe, and one above the shoe cabinet. Only the nearest one in view reflects.
 - The person can use things: sit on sofas, chairs and toilets, lie on beds, wash at basins, turn showers and the hob on and off.
 - A Walk around / Scroll tour switch at the top of the panel.

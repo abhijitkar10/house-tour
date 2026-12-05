@@ -39,7 +39,16 @@ manager.onProgress = (_u, done, total) => {
   $('load-bar').style.width = `${Math.round((done / total) * 100)}%`;
   $('load-count').textContent = `${done} of ${total} files`;
 };
-manager.onLoad = () => { $('loading').hidden = true; renderer.shadowMap.needsUpdate = true; perf.start = performance.now(); };
+let ready = false;
+manager.onLoad = () => { // loaded: the overlay turns into the choice of scroll tour or walking
+  renderer.shadowMap.needsUpdate = true; perf.start = performance.now();
+  if (ready) return;
+  ready = true;
+  $('load-title').textContent = 'How do you want to look around?';
+  $('load-count').hidden = true; $('load-bar').parentElement.hidden = true;
+  for (const b of $('start').children) b.disabled = false;
+  $('start-scroll').focus();
+};
 const perf = { start: 0, frames: 0, ms: 0, stage: 0 };
 
 new THREE.TextureLoader().load('assets/hdri/sky_6k.jpg', (t) => {
@@ -795,7 +804,11 @@ function updateAim() {
 }
 
 addEventListener('keydown', (e) => {
-  if (scrolling) return; // the page's own keys scroll it
+  if (scrolling) { // the page's own keys scroll it, and take over from Play
+    if (!e.target.closest?.('button, input') && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End|Space)$/.test(e.code)) setPlaying(false);
+    return;
+  }
+  if (!$('loading').hidden) return;
   if (e.target.closest?.('input, textarea') || (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space'))) return;
   keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); walkTo = null; pending = null;
   if (e.repeat) return;
@@ -885,8 +898,9 @@ function updateMap() {
 // grid around everything solid, pulled taut and smoothed. The scroll position maps straight to a place on the route.
 const stops = P.STORY.map((s) => ({ ...s, room: P.ROOMS.find((r) => r.name === s.name) }));
 const PAUSE = 0.35, SWAY = 0.2, SECTION = 1.5; // share of each stretch spent at the stop, pan (rad), screens per stop
+const PACE = 1.1, DWELL = 2.5;                  // when playing: walking speed (m/s), seconds at each stop
 const span = stops.length - 1 + PAUSE;          // the last stop gets its pause too
-let scrolling = false, legs = null, shown = 0, shownStop = -1;
+let scrolling = false, legs = null, shown = 0, mid = 0, look = 0, lookMid = 0, shownStop = -1, playing = false, autoY = 0;
 const ease = (t) => t * t * (3 - 2 * t);
 const turn = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
@@ -936,11 +950,14 @@ function buildLegs() {
   };
   const cells = stops.map((st) => snap(st.room.at));
   stops.forEach((st, k) => { [st.x, st.z] = at(cells[k]); st.yaw = (-st.room.look * Math.PI) / 180; });
-  return stops.slice(1).map((_, k) => new THREE.CatmullRomCurve3(
-    route(cells[k], cells[k + 1]).map((c) => { const [x, z] = at(c); return new THREE.Vector3(x, 0, z); }), false, 'centripetal'));
+  return stops.slice(1).map((_, k) => Object.assign(new THREE.CatmullRomCurve3(
+    route(cells[k], cells[k + 1]).map((c) => { const [x, z] = at(c); return new THREE.Vector3(x, 0, z); }), false, 'centripetal'),
+  { arcLengthDivisions: 2000 })); // fine steps, so the speed along it stays even
 }
 
-const card = $('card'), modeBtn = $('mode-btn'), walkBtn = $('walk-btn');
+const card = $('card'), modeBtn = $('mode-btn'), walkBtn = $('walk-btn'), slider = $('tour-pos'), playBtn = $('play-btn');
+$('tour-stops').append(...stops.map((_, k) => new Option('', Math.round((k / span) * 1000))));
+const scrollMax = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
 $('story').style.height = `${span * SECTION * 100 + 100}vh`;
 function showStop(k) {
   const st = stops[k];
@@ -953,8 +970,17 @@ function showStop(k) {
   list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', b.dataset.name === st.name ? 'true' : 'false'));
 }
 function scrollCamera(dt) {
-  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  shown += ((scrollY / max) * span - shown) * (1 - Math.exp(-dt * 6)); // eased, so a wheel notch glides
+  const max = scrollMax();
+  if (playing) { // a steady walking pace, whatever the length of the way to the next stop
+    const p = (autoY / max) * span, i = Math.min(stops.length - 1, Math.floor(p)), f = p - i;
+    const secs = f < PAUSE || i === stops.length - 1 ? DWELL / PAUSE : legs[i].getLength() / PACE / (1 - PAUSE); // per unit of p
+    autoY = Math.min(max, autoY + (max / span / secs) * dt);
+    scrollTo(0, autoY);
+    if (autoY >= max) setPlaying(false);
+  }
+  const target = ((playing ? autoY : scrollY) / max) * span, e = 1 - Math.exp(-dt * 7);
+  mid += (target - mid) * e; shown += (mid - shown) * e; // eased twice: every start and stop glides, a wheel notch never jolts
+  slider.value = Math.round((target / span) * 1000);
   const i = Math.min(stops.length - 1, Math.floor(shown)), f = Math.max(0, shown - i), a = stops[i];
   let x = a.x, z = a.z, yaw = a.yaw - SWAY + 2 * SWAY * ease(Math.min(1, f / PAUSE));
   if (f > PAUSE && i < stops.length - 1) { // walking on: look along the way, turning to the next view on arrival
@@ -963,14 +989,23 @@ function scrollCamera(dt) {
     yaw = turn(turn(along, a.yaw + SWAY, 1 - ease(Math.min(1, s / 0.3))), b.yaw - SWAY, ease(Math.max(0, (s - 0.65) / 0.35)));
     x = p.x; z = p.z;
   }
+  const r = 1 - Math.exp(-dt * 6);
+  lookMid = turn(lookMid, yaw, r); look = turn(look, lookMid, r); // eased twice too: smooth turns where the route bends
   camera.position.set(x, 1.6, z);
-  camera.rotation.set(-0.06, yaw, 0, 'YXZ');
-  player.x = x; player.z = z; player.yaw = yaw; // so the plan dot follows, and walking resumes from here
+  camera.rotation.set(-0.06, look, 0, 'YXZ');
+  player.x = x; player.z = z; player.yaw = look; // so the plan dot follows, and walking resumes from here
   const k = i < stops.length - 1 && f > PAUSE + (1 - PAUSE) / 2 ? i + 1 : i; // the card turns over halfway along
   if (k !== shownStop) showStop(k);
 }
+function restart() { scrollTo(0, 0); shown = mid = 0; shownStop = -1; look = lookMid = stops[0].yaw - SWAY; }
+function setPlaying(on) {
+  playing = on && scrolling;
+  if (playing && scrollY >= scrollMax() - 2) restart(); // from the end: start over
+  autoY = scrollY;
+  playBtn.textContent = playing ? 'Pause' : 'Play'; playBtn.setAttribute('aria-pressed', playing);
+}
 function setScrolling(on) {
-  endUse();
+  endUse(); setPlaying(false);
   scrolling = on;
   document.documentElement.classList.toggle('scroll', on);
   modeBtn.setAttribute('aria-pressed', on); walkBtn.setAttribute('aria-pressed', !on);
@@ -980,7 +1015,7 @@ function setScrolling(on) {
     for (const c of controls) if (c.canClose && !c.on) { c.on = true; c.k = 1; c.set(1); renderer.shadowMap.needsUpdate = true; }
     legs ??= buildLegs(); // after the doors are open, so the route can use them
     person.visible = false; $('prompt').hidden = true; promptText = '';
-    shown = 0; shownStop = -1; scrollTo(0, 0);
+    restart();
   } else {
     player.pitch = -0.05; cam.x = player.x; cam.z = player.z; walk.face = player.yaw + Math.PI;
     setView(view);
@@ -988,7 +1023,14 @@ function setScrolling(on) {
 }
 modeBtn.addEventListener('click', () => scrolling || setScrolling(true));
 walkBtn.addEventListener('click', () => scrolling && setScrolling(false));
+const start = (scroll) => { $('loading').hidden = true; if (scroll) setScrolling(true); };
+$('start-scroll').addEventListener('click', () => start(true));
+$('start-walk').addEventListener('click', () => start(false));
+playBtn.addEventListener('click', () => setPlaying(!playing));
+slider.addEventListener('input', () => { setPlaying(false); scrollTo(0, (slider.value / 1000) * scrollMax()); });
+for (const ev of ['wheel', 'touchstart']) addEventListener(ev, (e) => e.target !== playBtn && setPlaying(false), { passive: true });
 const toStop = (name) => {
+  setPlaying(false);
   const k = stops.findIndex((st) => st.name === name);
   scrollTo({ top: (k / span) * (document.documentElement.scrollHeight - innerHeight) + 2, behavior: 'smooth' });
 };
